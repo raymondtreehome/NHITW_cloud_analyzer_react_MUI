@@ -1,3 +1,4 @@
+// Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 import React, { useState, useEffect } from 'react';
 import {
   Box,
@@ -35,6 +36,7 @@ import AdvancedSettings from './settings/AdvancedSettings';
 import CloudDataSettings from './settings/CloudDataSettings';
 import { updateDataStatus } from '../utils/settingsHelper';
 import LoadDataTab from './settings/LoadDataTab';
+import ReportPanel from './ReportPanel'; // [報告模組]
 
 const PopupSettings = () => {
   const [dataStatus, setDataStatus] = useState({
@@ -318,6 +320,7 @@ const PopupSettings = () => {
 
   return (
     <Box sx={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <ReportPanel />
       <AppBar position="static" color="default" elevation={0}>
         <Tabs
           value={activeTab}

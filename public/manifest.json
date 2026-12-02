@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "更好的健保雲端 2.0",
+  "name": "更好的健保雲端 2.0（HTML 報告版）",
   "version": "26.0702.1",
   "description": "幫忙醫療人員快速瀏覽「健保雲端系統2.0」資料",
-  "homepage_url": "https://github.com/leescot/NHITW_cloud_analyzer_react_MUI",
+  "homepage_url": "https://github.com/raymondtreehome/NHITW_cloud_analyzer_react_MUI",
   "permissions": [
     "storage",
     "scripting",
-    "clipboardWrite"
+    "clipboardWrite",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://medcloud2.nhi.gov.tw/*",
@@ -52,5 +53,6 @@
         "https://medcloud2.nhi.gov.tw/*"
       ]
     }
-  ]
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzSxu8+emw6TU8/rB5w7e3r19o3LsgrUjQ58CIgraTKqGLJ5xYvZpgtVMCjkpF+V7NHm09iUPgYQndcXt0XqfLWnBVKUC7gQtbgOtnToRakxR/ULkdFU09EhmW1E0S6Oq54e1HVhs0sagcpNpu1XsmzoJfbfKqM7lY7qouSQk1zt/klKFZP3xPHA9yzanH+y0grfNfII0Il3EuyoVlb+L0qPwNdOrIEuPR7mGvRYTaxXH4zKIN0njSoQgH3LDg/unsOFN3qrNLn7cuQKw3nbspOxVTD6eIsEx3PLzXdb6sOF4eEkQFKX+XB58NOwnAiQCEvZ4snH1qccG9Eb3XWGBAwIDAQAB"
 }

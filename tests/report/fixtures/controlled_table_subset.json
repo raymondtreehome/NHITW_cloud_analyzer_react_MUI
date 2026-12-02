@@ -1,0 +1,36 @@
+{
+ "schema": "nhitw-controlled-v2",
+ "keyType": "licence",
+ "demo": true,
+ "source": "食藥署全部藥品許可證資料集（InfoId 36）＋健保署全民健康保險藥品編碼原則（測試用子集）",
+ "version": "2026-11-18",
+ "generatedAt": "2026-11-22",
+ "mappingMethod": "健保代碼第1碼證別碼＋第2–7碼證號 → 許可證",
+ "sourceFile": {
+  "name": "36_5.json",
+  "sha256": "2b7b0cf256fad8e1fde87aeab68b785694d9ec69356ef0f3bffacae2bc9dc2b7",
+  "records": 72120
+ },
+ "unmappedControlled": [],
+ "entries": {
+  "A042948": {
+   "level": 4,
+   "licenceNo": "衛署藥製字第042948號",
+   "name": "GENDERGIN TABLET 0.25MG (ALPRAZOLAM)",
+   "cancelled": false
+  },
+  "A042514": {
+   "level": 4,
+   "licenceNo": "衛署藥製字第042514號",
+   "name": "GENDERGIN TABLET 0.5MG (ALPRAZOLAM)",
+   "cancelled": false
+  },
+  "A057777": {
+   "level": 4,
+   "licenceNo": "衛署藥製字第057777號",
+   "name": "Utraphen F.C. Tablets 37.5mg/325mg \"Standard\" (Tramadol HCl + Acetaminophen)",
+   "cancelled": false
+  }
+ },
+ "known": "A000178,A001085,A001154,A003318,A005896,A006271,A007630,A010909,A011150,A015514,A018444,A020092,A020444,A021573,A022049,A022122,A023490,A025402,A027068,A029630,A029836,A030641,A031073,A031348,A031662,A031676,A032320,A033052,A033532,A035291,A037598,A037697,A038204,A038465,A042218,A042394,A042514,A042863,A042948,A043316,A043364,A043403,A043664,A044067,A044481,A044510,A045363,A045380,A045648,A045959,A046990,A047086,A047232,A047656,A048089,A055990,A056733,A057127,A057749,A057753,A057777,A058534,A059035,B001973,B018617,B020735,B020802,B021571,B021628,B023220,B024000,B024273,B024708,B024808,B024847,B025072,B025537,B026476,B028181,B028569,J000151,K000739,K001054,K001107,N000181,N001728,N002967,N005124"
+}

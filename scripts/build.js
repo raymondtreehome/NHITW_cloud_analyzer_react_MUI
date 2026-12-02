@@ -1,8 +1,8 @@
+// Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { execSync } from 'child_process';
-import { parseArgs } from 'node:util';
 
 import { build } from 'esbuild';
 
@@ -80,6 +80,11 @@ function copyFolderSync(source, target) {
 }
 
 function copyExtensionFiles() {
+  // [報告模組] 授權文件缺漏時讓建置失敗，避免產生缺少授權的輸出。
+  for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
+    copyFileSync(path.resolve(ROOT, file), path.resolve(ROOT, 'dist', file));
+  }
+
   try {
     // Copy manifest.json to dist
     copyFileSync(
@@ -179,28 +184,17 @@ async function createTest() {
 }
 
 async function main() {
-  const args = parseArgs({
-    options: {
-      help: {
-        type: 'boolean',
-        short: 'h'
-      },
-      zip: {
-        type: 'boolean',
-      },
-      alpha: {
-        type: 'boolean',
-      },
-      test: {
-        type: 'boolean',
-      }
-    },
-    allowPositionals: true,
-  });
+  // [報告模組] 在建置、複製或打包前驗證完整 argv。建置模式只能選一個。
+  const [option, ...extra] = process.argv.slice(2);
+  if (extra.length || (option !== undefined && !['-h', '--help', '--zip', '--alpha', '--test'].includes(option))) {
+    console.error('Invalid arguments. Run node scripts/build.js --help for usage.');
+    process.exitCode = 2;
+    return;
+  }
 
-  if (args.values.help) {
+  if (option === '-h' || option === '--help') {
     const usage = `\
-Usage: node build.js [options ...]
+Usage: node scripts/build.js [option]
 
 Options:
     --help | -h      Display usage help.
@@ -212,7 +206,7 @@ Options:
     return;
   }
 
-  if (args.values.test) {
+  if (option === '--test') {
     await createTest();
     return;
   }
@@ -220,7 +214,7 @@ Options:
   await bundleContentScript();
   await copyExtensionFiles();
 
-  if (args.values.zip || args.values.alpha) {
+  if (option === '--zip' || option === '--alpha') {
     // Get the current date in YYYYMMDD format
     const date = new Date();
     const dateStr = date.toISOString().split('T')[0].replace(/-/g, '');
@@ -229,7 +223,7 @@ Options:
     const packageJson = JSON.parse(fs.readFileSync(path.resolve(ROOT, 'package.json'), 'utf8'));
     const version = packageJson.version;
 
-    if (args.values.zip) {
+    if (option === '--zip') {
       createZip(`NHITW_cloud_analyzer_v${version}_${dateStr}.zip`);
     } else {
       createZip(`NHITW_cloud_analyzer_v${version}_${dateStr}_ALPHA.zip`);

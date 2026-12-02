@@ -1,4 +1,5 @@
 {
+  "//": "Modified for the offline HTML report module (2026). See MODIFICATIONS.md.",
   "name": "nhitw-cloud-analyzer",
   "version": "26.0702.1",
   "description": "NHITW Cloud Analyzer - 更好的健保雲端 2.0",
@@ -6,12 +7,9 @@
   "author": "The NHITW Cloud Analyzer Project Authors",
   "repository": {
     "type": "git",
-    "url": "https://github.com/leescot/NHITW_cloud_analyzer_react_MUI.git"
+    "url": "https://github.com/raymondtreehome/NHITW_cloud_analyzer_react_MUI.git"
   },
-  "bugs": {
-    "url": "https://github.com/leescot/NHITW_cloud_analyzer_react_MUI/issues"
-  },
-  "homepage": "https://github.com/leescot/NHITW_cloud_analyzer_react_MUI",
+  "homepage": "https://github.com/raymondtreehome/NHITW_cloud_analyzer_react_MUI",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,7 +20,9 @@
     "dev": "vite",
     "preview": "vite preview",
     "lint": "eslint",
-    "lint:fix": "eslint --fix"
+    "lint:fix": "eslint --fix",
+    "test:report": "node --test tests/report/",
+    "report:demo": "node tools/report/generate-demo.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

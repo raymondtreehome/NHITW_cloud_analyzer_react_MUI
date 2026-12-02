@@ -1,0 +1,5 @@
+{
+  "REPORT_OUTPUT_PATH": "\\\\SERVER\\SHARE\\Reports",
+  "allowedOrigins": ["chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"],
+  "maxHtmlBytes": 31457280
+}

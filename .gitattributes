@@ -1,2 +1,8 @@
+# Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows native host files must keep CRLF
+native-host/windows/*.ps1 text eol=crlf
+native-host/windows/*.bat text eol=crlf
+native-host/windows/*.txt text eol=crlf

@@ -1,3 +1,4 @@
+// Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 // legacyContent.js — 重構版
 // 純主動抓取架構，移除被動攔截（XHR/fetch monkey-patch）
 
@@ -10,6 +11,9 @@ import {
   isTokenExpired,
 } from './utils/tokenUtils';
 import { DEFAULT_SETTINGS } from './config/defaultSettings';
+// [報告模組] 失敗分類、逾時與內部事件；見 docs/report/ARCHITECTURE.md §6
+import { classifyFetchError, FetchHttpError, FETCH_TIMEOUT_MS, ResponseShapeError, checkResponseShape } from './report/fetchStatus';
+import { reportBus } from './report/reportBus.js';
 
 console.log("Content script loaded for NHI data extractor (Refactored Version)");
 
@@ -89,6 +93,9 @@ let lastPatientId = null;
 let isBatchFetchInProgress = false;
 let switchPollTimer = null;
 let tokenPollingStarted = false;
+// [報告模組] 批次進行中又換人時，批次結束後補抓新病患（上游原本會漏抓）
+let pendingRefetch = false;
+let batchSeq = 0;
 
 // ===== 初始化 =====
 
@@ -136,8 +143,12 @@ function isOnTargetPage() {
     "medcloud2.nhi.gov.tw/imu/IMUE1000/IMUE0090",
     "medcloud2.nhi.gov.tw/imu/IMUE1000/IMUE0130",
     "medcloud2.nhi.gov.tw/imu/IMUE2000/IMUE2000",
+    // [報告模組] 實測確認病患沒有西藥紀錄時，換卡後會停在 IMUE0009。原清單未列此頁，擷取不會啟動。
+    "medcloud2.nhi.gov.tw/imu/IMUE1000/IMUE0009",
   ];
-  return targetPaths.some(path => url.includes(path));
+  if (targetPaths.some(path => url.includes(path))) return true;
+  // [報告模組] 其他 IMUE1000 下的資料頁（登入頁 IMUE0001 除外）也啟動，避免別種「無資料」落點同樣被略過
+  return /medcloud2\.nhi\.gov\.tw\/imu\/IMUE1000\/IMUE\d{4}/.test(url) && !isOnLoginPage();
 }
 
 // ===== 病患切換偵測 =====
@@ -163,18 +174,26 @@ function startTokenPolling() {
   }, 1500);
 }
 
+// [報告模組] 健保雲端頁面會重繪「請換卡再按我」連結，原本只掛在初次載入時的元素上，
+// 重繪後舊元素上的監聽收不到新連結的點擊。改在 document 以 capture 監聽，一次掛上。
+let switchClickDelegated = false;
 function watchPatientSwitchButtons() {
-  const links = document.querySelectorAll('a');
-  for (const link of links) {
-    const text = link.textContent.trim();
+  if (switchClickDelegated) return;
+  switchClickDelegated = true;
+  document.addEventListener('click', (event) => {
+    const el = event.target && event.target.closest ? event.target.closest('a, button, [role="button"]') : null;
+    if (!el) return;
+    const text = (el.textContent || '').trim();
     if (text.includes('請換卡再按我') || text.includes('請掃描再按我')) {
-      link.addEventListener('click', onPatientSwitchRequested);
+      onPatientSwitchRequested();
     }
-  }
+  }, true);
 }
 
 function onPatientSwitchRequested() {
   console.log("病患切換按鈕被點擊，開始等待新 token");
+  // [報告模組] 通知報告控制器換卡並記錄點擊時間。
+  reportBus.dispatchEvent(new CustomEvent("nhitwReportSwitchClicked", { detail: { at: Date.now() } }));
   clearAllData();
   window.dispatchEvent(new CustomEvent("dataFetchCompleted", { detail: { switching: true } }));
 
@@ -186,6 +205,8 @@ function onPatientSwitchRequested() {
     if (newId && newId !== oldPatientId) {
       clearInterval(switchPollTimer);
       switchPollTimer = null;
+      // [報告模組] token 輪詢已先偵測到同一位新病患並開始擷取 → 不重複整批查詢（避免重複報告與重複查詢紀錄）
+      if (newId === lastPatientId) return;
       console.log("偵測到新病患:", newId);
       lastPatientId = newId;
       fetchAllDataTypes();
@@ -260,21 +281,31 @@ function shouldFetchSpecialData(dataType) {
 // ===== 資料抓取 =====
 
 function fetchAllDataTypes() {
-  if (isBatchFetchInProgress) return;
+  if (isBatchFetchInProgress) {
+    pendingRefetch = true;
+    return;
+  }
 
   const token = getAuthToken();
   if (!token) {
     console.warn("無法取得 token，跳過資料抓取");
+    reportBus.dispatchEvent(new CustomEvent("nhitwReportFetchSkipped", { detail: { reason: "no_token" } })); // [報告模組] 除錯用
     return;
   }
 
   if (isTokenExpired()) {
     console.warn("Token 已過期");
+    reportBus.dispatchEvent(new CustomEvent("nhitwReportFetchSkipped", { detail: { reason: "token_expired" } })); // [報告模組] 除錯用
     return;
   }
 
   isBatchFetchInProgress = true;
   window.nhiDataBeingFetched = true;
+  // [報告模組] total 為下方 regularTypes 的來源數。
+  const batchPatientId = lastPatientId;
+  const batchId = `${Date.now().toString(36)}-${++batchSeq}`;
+  const batchStartedAt = new Date().toISOString();
+  reportBus.dispatchEvent(new CustomEvent("nhitwReportBatchStarted", { detail: { batchId, patientId: batchPatientId, at: Date.now(), total: 10 } }));
 
   const authorized = getAuthorizedDataTypes();
 
@@ -284,14 +315,26 @@ function fetchAllDataTypes() {
     "patientsummary", "chronicMed",
   ];
 
+  // [報告模組] 每個來源完成時發事件（進度與耗時，除錯用；不含資料內容）
+  const timed = (type, promise) => {
+    const t0 = Date.now();
+    return promise.then(result => {
+      result.durationMs = Date.now() - t0;
+      reportBus.dispatchEvent(new CustomEvent("nhitwReportSourceDone", {
+        detail: { batchId, dataType: type, status: result.status, httpStatus: result.httpStatus ?? null, durationMs: result.durationMs, recordCount: result.recordCount },
+      }));
+      return result;
+    });
+  };
+
   const regularPromises = regularTypes.map(type => {
     if (authorized.has(type)) {
-      return fetchSingleDataType(type).catch(err => {
+      return timed(type, fetchSingleDataType(type).catch(err => {
         console.error(`獲取 ${type} 資料時發生錯誤:`, err);
-        return createEmptyDataResult(type);
-      });
+        return createFailedDataResult(type, err);
+      }));
     }
-    return Promise.resolve(createEmptyDataResult(type));
+    return Promise.resolve(createEmptyDataResult(type, 'skipped_unauthorized'));
   });
 
   const specialTypes = ["adultHealthCheck", "cancerScreening", "hbcvdata", "labdraw"];
@@ -300,7 +343,7 @@ function fetchAllDataTypes() {
       if (shouldFetch && authorized.has(type)) {
         return fetchSingleDataType(type).catch(err => {
           console.error(`獲取 ${type} 資料時發生錯誤:`, err);
-          return createEmptyDataResult(type);
+          return createFailedDataResult(type, err);
         });
       }
       return createEmptyDataResult(type);
@@ -313,6 +356,18 @@ function fetchAllDataTypes() {
 
       const event = new CustomEvent("dataFetchCompleted", { detail: results });
       window.dispatchEvent(event);
+
+      // [報告模組] 另發事件：附批次 id、起訖病患識別與各來源狀態（不改變上游 dataFetchCompleted）
+      reportBus.dispatchEvent(new CustomEvent("nhitwReportBatchCompleted", {
+        detail: {
+          batchId,
+          patientIdAtStart: batchPatientId,
+          patientIdAtEnd: getPatientId(),
+          startedAt: batchStartedAt,
+          completedAt: new Date().toISOString(),
+          results,
+        },
+      }));
 
       chrome.runtime.sendMessage({ action: 'setBadge', text: '✓', color: '#4CAF50' });
 
@@ -328,6 +383,13 @@ function fetchAllDataTypes() {
     .finally(() => {
       isBatchFetchInProgress = false;
       window.nhiDataBeingFetched = false;
+      if (pendingRefetch) {
+        pendingRefetch = false;
+        if (lastPatientId && lastPatientId !== batchPatientId) {
+          console.log("批次期間病患已切換，重新抓取新病患資料");
+          fetchAllDataTypes();
+        }
+      }
     });
 }
 
@@ -344,22 +406,31 @@ function fetchSingleDataType(dataType) {
     apiUrl = `https://medcloud2.nhi.gov.tw/imu/api/${apiPath}?cli_datetime=${encodeURIComponent(new Date().toISOString().substring(0, 19))}&insert_log=true`;
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
   return fetch(apiUrl, {
     method: "GET",
     credentials: "include",
     headers: getApiHeaders(),
     cache: "no-store",
+    signal: controller.signal,
   })
     .then(response => {
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        throw new FetchHttpError(response.status);
       }
       return response.json();
     })
+    .finally(() => clearTimeout(timer))
     .then(data => {
       if (lastPatientId !== requestPatientId) {
         return { status: "stale", recordCount: 0, dataType };
       }
+
+      // [報告模組] HTTP 200 但格式不對（例如錯誤物件）→ 當成失敗，不正規化成零筆
+      const shapeIssue = checkResponseShape(data, dataType);
+      if (shapeIssue) throw new ResponseShapeError(shapeIssue);
 
       const normalizedData = normalizeResponseData(data, dataType);
 
@@ -373,6 +444,7 @@ function fetchSingleDataType(dataType) {
         recordCount: normalizedData.rObject.length,
         dataType,
         data: normalizedData,
+        fetchedAt: new Date().toISOString(),
       };
     });
 }
@@ -410,13 +482,20 @@ function clearAllData() {
   chrome.runtime.sendMessage({ action: 'setBadge', text: '' });
 }
 
-function createEmptyDataResult(dataType) {
+function createEmptyDataResult(dataType, status = "nodata") {
   const emptyData = { rObject: [] };
   const varName = DATA_VAR_MAP.get(dataType);
   if (varName) {
     window[varName] = emptyData;
   }
-  return { status: "nodata", recordCount: 0, dataType, data: emptyData };
+  return { status, recordCount: 0, dataType, data: emptyData, fetchedAt: new Date().toISOString() };
+}
+
+// [報告模組] 失敗時 UI 仍顯示空資料（同上游），但狀態標明 failed / unauthorized / timeout
+function createFailedDataResult(dataType, err) {
+  const result = createEmptyDataResult(dataType);
+  const c = classifyFetchError(err);
+  return { ...result, status: c.status, httpStatus: c.httpStatus, message: c.message };
 }
 
 function saveToLocalStorage() {
@@ -437,6 +516,9 @@ function saveToLocalStorage() {
 
 function setupMessageListeners() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    // [報告模組] 報告訊息由 src/report/contentReport.js 回應，這裡不可用萬用回覆搶先
+    if (typeof message.action === "string" && message.action.startsWith("nhitwReport")) return false;
+
     if (message.action === "manualFetchData") {
       fetchAllDataTypes();
       sendResponse({ status: "fetching" });

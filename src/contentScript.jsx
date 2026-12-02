@@ -1,3 +1,4 @@
+// Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 console.log("Content script loaded");
 
 function initializeExtension() {
@@ -19,7 +20,11 @@ function initializeExtension() {
       console.error("載入 React 元件時出錯:", error);
     });
 
-  import("./legacyContent.js")
+  // [報告模組] 先掛上報告監聽，再載入 legacyContent（它一載入就開始擷取，事件不能漏接）；
+  // 報告模組載入失敗不影響原功能
+  import("./report/contentReport.js")
+    .catch((error) => console.error("載入報告模組時出錯:", error))
+    .then(() => import("./legacyContent.js"))
     .then(() => {
       console.log("Legacy content script loaded");
     })

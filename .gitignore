@@ -1,3 +1,4 @@
+# Modified for the offline HTML report module (2026). See MODIFICATIONS.md.
 # Dependencies
 node_modules
 package-lock.json
@@ -73,3 +74,6 @@ zip/
 CLAUDE.md
 .claude/
 .agents/
+
+# 報告示範輸出（可能被誤放真實資料，一律不入庫）
+dist-report/

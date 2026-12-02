@@ -1,0 +1,19 @@
+{
+  "_comment": "合成慢箋資料（非真實病患）。欄位依 src/legacyContent.md「慢箋資料 schema 與 cycle 偵測規則」。對應 Fake_Data_250402.json 的 Metformin / DIAMIN 藥局紀錄。",
+  "rObject": [
+    {
+      "chrDataN": [
+        { "sort_code": "1", "orig_func_seq_no": "0123", "func_date": "114/01/22", "func_seq_no": "0123", "hosp_abbr": "XX診所", "hosp_id": "1111111111", "order_code": "AC585341G0", "drug_ename": "Metformin F.C. Tablets 500mg \"CYH\"", "order_qty": 84, "order_drug_day": 28, "drug_fre": "BID", "treat_t": "1001", "overdue": "N", "icd9cm_code": "E119" },
+        { "sort_code": "2", "orig_func_seq_no": "0123", "func_date": "114/01/22", "rel_date": "114/01/22", "hosp_abbr": "XX診所", "order_code": "AC585341G0", "order_qty": 84, "order_drug_day": 28, "chr_days": 84, "overdue": "N" },
+        { "sort_code": "3", "orig_func_seq_no": "0123", "func_date": "114/01/22", "func_seq_no": "IC02", "rel_date": "114/02/19", "hosp_abbr": "XX藥局", "hosp_id": "2222222222", "order_code": "AC585341G0", "order_qty": 84, "order_drug_day": 28, "drug_fre": "BID", "chr_num": "3", "overdue": "N" },
+        { "sort_code": "1", "orig_func_seq_no": "0123", "func_date": "114/01/22", "func_seq_no": "0123", "hosp_abbr": "XX診所", "hosp_id": "1111111111", "order_code": "AB48089100", "drug_ename": "DIAMIN MR TABLETS 30MG (GLICLAZIDE)", "order_qty": 28, "order_drug_day": 28, "drug_fre": "QD", "overdue": "N" },
+        { "sort_code": "3", "orig_func_seq_no": "0123", "func_date": "114/01/22", "func_seq_no": "IC02", "rel_date": "114/02/19", "hosp_abbr": "XX藥局", "hosp_id": "2222222222", "order_code": "AB48089100", "order_qty": 28, "order_drug_day": 28, "drug_fre": "QD", "chr_num": "3", "overdue": "N" },
+        { "sort_code": "1", "orig_func_seq_no": "0456", "func_date": "114/03/10", "func_seq_no": "0456", "hosp_abbr": "OO醫院", "hosp_id": "3333333333", "order_code": "BC24000999", "drug_ename": "SYNTHETIC-STATIN F.C. TABLETS 20MG", "order_qty": 28, "order_drug_day": 28, "drug_fre": "HS", "overdue": "N", "icd9cm_code": "E785" },
+        { "sort_code": "2", "orig_func_seq_no": "0456", "func_date": "114/03/10", "rel_date": "114/03/10", "hosp_abbr": "OO醫院", "order_code": "BC24000999", "order_qty": 28, "order_drug_day": 28, "chr_days": 84, "overdue": "N" }
+      ],
+      "chrDataY": [
+        { "sort_code": "1", "orig_func_seq_no": "0777", "func_date": "113/06/01", "func_seq_no": "0777", "hosp_abbr": "ZZ診所", "order_code": "AC00000001", "drug_ename": "ONE-TIME TABLETS 5MG", "order_qty": 7, "order_drug_day": 7, "drug_fre": "QD", "overdue": "Y" }
+      ]
+    }
+  ]
+}
